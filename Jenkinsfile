@@ -2,6 +2,7 @@ pipeline{
 	agent any
 	options {
 		buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '2'))
+		timeout(time: 30, unit: 'MINUTES')
 	}
 	tools {
 		jdk 'temurin-jdk17-latest'
