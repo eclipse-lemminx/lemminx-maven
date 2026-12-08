@@ -369,7 +369,8 @@ public class MavenProjectCache {
 			}
 
 			try {
-				return Optional.of(projectBuilder.build(file, newProjectBuildingRequest(file, null)).getProject());
+				return Optional.of(buildOrSkipInvalidDependencies(request -> projectBuilder.build(file, request),
+						newProjectBuildingRequest(file, null)).getProject());
 			} catch (ProjectBuildingException e) {
 				List<ProjectBuildingResult> result = e.getResults();
 				if (result != null && result.size() == 1 && result.get(0).getProject() != null) {
@@ -383,6 +384,29 @@ public class MavenProjectCache {
 			}
 
 			return Optional.empty();
+		}
+
+		@FunctionalInterface
+		private interface ProjectBuild {
+			ProjectBuildingResult build(ProjectBuildingRequest request) throws ProjectBuildingException;
+		}
+
+		/**
+		 * Builds a project. If Maven Resolver rejects the dependency coordinates (see
+		 * {@link BuildProjectRunnable#build}), builds it again without resolving
+		 * dependencies, so that a usable project is still returned.
+		 */
+		private static ProjectBuildingResult buildOrSkipInvalidDependencies(ProjectBuild build,
+				ProjectBuildingRequest request) throws ProjectBuildingException {
+			try {
+				return build.build(request);
+			} catch (IllegalArgumentException e) {
+				if (!request.isResolveDependencies()) {
+					throw e;
+				}
+				request.setResolveDependencies(false);
+				return build.build(request);
+			}
 		}
 
 		/**
@@ -402,7 +426,7 @@ public class MavenProjectCache {
 			}
 			try {
 				DOMModelSource source = new DOMModelSource(document);
-				return projectBuilder.build(source, request).getProject();
+				return buildOrSkipInvalidDependencies(r -> projectBuilder.build(source, r), request).getProject();
 			} catch (CancellationException e) {
 				// The document which has been used to load Maven project is out of dated
 				throw e;
