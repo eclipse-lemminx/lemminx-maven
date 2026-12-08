@@ -8,6 +8,10 @@
  *******************************************************************************/
 package org.eclipse.lemminx.extensions.maven.project;
 
+import static org.eclipse.lemminx.extensions.maven.DOMConstants.ARTIFACT_ID_ELT;
+import static org.eclipse.lemminx.extensions.maven.DOMConstants.CLASSIFIER_ELT;
+import static org.eclipse.lemminx.extensions.maven.DOMConstants.GROUP_ID_ELT;
+import static org.eclipse.lemminx.extensions.maven.DOMConstants.VERSION_ELT;
 import static org.eclipse.lemminx.extensions.maven.utils.URIUtils.toURIKey;
 import static org.eclipse.lemminx.extensions.maven.utils.URIUtils.toURIString;
 
@@ -48,6 +52,8 @@ import org.apache.maven.cli.CLIManager;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Build;
+import org.apache.maven.model.Dependency;
+import org.apache.maven.model.InputLocation;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.building.DefaultModelProblem;
 import org.apache.maven.model.building.FileModelSource;
@@ -176,7 +182,18 @@ public class MavenProjectCache {
 				try {
 					ProjectBuildingRequest request = newProjectBuildingRequest(file, problems);
 
-					ProjectBuildingResult buildResult = projectBuilder.build(source, request);
+					ProjectBuildingResult buildResult;
+					try {
+						buildResult = projectBuilder.build(source, request);
+					} catch (IllegalArgumentException e) {
+						// Maven Resolver 2 validates the coordinates of all dependencies before
+						// collecting them and rejects the whole request if one is invalid (e.g. a
+						// groupId with a trailing dot). Build the model without resolving
+						// dependencies, so the project stays usable, and report the problem.
+						cancelChecker.checkCanceled();
+						buildResult = projectBuilder.build(source, newProjectBuildingRequest(false, file, problems));
+						problems.add(toInvalidCoordinatesProblem(e, buildResult.getProject()));
+					}
 					cancelChecker.checkCanceled();
 					project = buildResult.getProject();
 					problems.addAll(buildResult.getProblems());
@@ -398,6 +415,44 @@ public class MavenProjectCache {
 				e.printStackTrace();
 			}
 			return null;
+		}
+
+		/**
+		 * Creates a problem for dependency coordinates rejected by Maven Resolver
+		 * validation. The validator reports each invalid value in a suppressed
+		 * exception whose message ends with <code>": &lt;value&gt;"</code>; the problem
+		 * is placed on the first dependency element having that value, or on the
+		 * first line if none is found.
+		 */
+		private static ModelProblem toInvalidCoordinatesProblem(IllegalArgumentException e, MavenProject project) {
+			Throwable[] causes = e.getSuppressed().length > 0 ? e.getSuppressed() : new Throwable[] { e };
+			String message = Stream.of(causes).map(Throwable::getMessage).filter(Objects::nonNull)
+					.collect(Collectors.joining("\n"));
+			int line = 1;
+			int column = 1;
+			String firstMessage = causes[0].getMessage();
+			int separator = firstMessage != null ? firstMessage.lastIndexOf(": ") : -1;
+			if (project != null && separator >= 0) {
+				String invalidValue = firstMessage.substring(separator + 2);
+				InputLocation location = project.getModel().getDependencies().stream()
+						.map(dependency -> findLocationOfValue(dependency, invalidValue))
+						.filter(Objects::nonNull).findFirst().orElse(null);
+				if (location != null) {
+					line = location.getLineNumber();
+					column = location.getColumnNumber();
+				}
+			}
+			return new DefaultModelProblem(message, Severity.ERROR, Version.BASE, null, line, column, e);
+		}
+
+		private static InputLocation findLocationOfValue(Dependency dependency, String value) {
+			Map<String, String> fields = Map.of(GROUP_ID_ELT, Objects.toString(dependency.getGroupId(), ""),
+					ARTIFACT_ID_ELT, Objects.toString(dependency.getArtifactId(), ""),
+					VERSION_ELT, Objects.toString(dependency.getVersion(), ""),
+					CLASSIFIER_ELT, Objects.toString(dependency.getClassifier(), ""));
+			return fields.entrySet().stream().filter(field -> field.getValue().equals(value))
+					.map(field -> dependency.getLocation(field.getKey())).filter(Objects::nonNull).findFirst()
+					.orElse(null);
 		}
 
 		/**

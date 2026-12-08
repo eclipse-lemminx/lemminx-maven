@@ -91,6 +91,31 @@ public class MavenProjectCacheTest {
 	}
 
 	@Test
+	public void testInvalidDependencyCoordinatesKeepProjectAndReportError() throws Exception {
+		// Use the extension registered in the language service, so diagnostics are reported once
+		MavenLemminxExtension plugin = languageService.getExtensions().stream()
+				.filter(MavenLemminxExtension.class::isInstance).map(MavenLemminxExtension.class::cast)
+				.findFirst().orElseThrow();
+
+		URI uri = getClass().getResource("/pom-with-invalid-dependency-groupId.xml").toURI();
+		String content = Files.readString(new File(uri).toPath(), StandardCharsets.UTF_8);
+		DOMDocument doc = new DOMDocument(new TextDocument(content, uri.toString()), null);
+		languageService.didOpen(doc);
+
+		MavenProjectCache cache = plugin.getProjectCache();
+		MavenProject project = cache.getLastSuccessfulMavenProject(doc);
+		assertNotNull(project);
+		assertEquals("invalid-dependency-groupId", project.getArtifactId());
+
+		List<Diagnostic> diagnostics = languageService.doDiagnostics(doc, new XMLValidationSettings(), Map.of(), () -> {});
+		List<Diagnostic> invalid = diagnostics.stream()
+				.filter(diag -> DiagnosticUtils.getDiagnosticMessage(diag).contains("jakarta.platform.")).toList();
+		assertEquals(1, invalid.size(), diagnostics.toString());
+		// reported on the <groupId> value of the dependency (0-based line 11)
+		assertEquals(11, invalid.get(0).getRange().getStart().getLine(), invalid.toString());
+	}
+
+	@Test
 	public void testOnBuildError_MinimalProjectKeepsRepositoryPolicies() throws Exception {
 		MavenLemminxExtension plugin = new MavenLemminxExtension();
 		plugin.start(null,languageService);
