@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
 import org.apache.maven.project.MavenProject;
@@ -113,6 +114,29 @@ public class MavenProjectCacheTest {
 		assertEquals(1, invalid.size(), diagnostics.toString());
 		// reported on the <groupId> value of the dependency (0-based line 11)
 		assertEquals(11, invalid.get(0).getRange().getStart().getLine(), invalid.toString());
+	}
+
+	@Test
+	public void testInvalidDependencyCoordinatesKeepSnapshotProject() throws Exception {
+		MavenLemminxExtension plugin = languageService.getExtensions().stream()
+				.filter(MavenLemminxExtension.class::isInstance).map(MavenLemminxExtension.class::cast)
+				.findFirst().orElseThrow();
+
+		URI uri = getClass().getResource("/pom-with-invalid-dependency-groupId.xml").toURI();
+		File pomFile = new File(uri);
+		String content = Files.readString(pomFile.toPath(), StandardCharsets.UTF_8);
+		DOMDocument doc = new DOMDocument(new TextDocument(content, uri.toString()), null);
+		MavenProjectCache cache = plugin.getProjectCache();
+
+		// The document is not opened, so the file is built rather than taken from the cache
+		Optional<MavenProject> fromFile = cache.getSnapshotProject(pomFile);
+		assertTrue(fromFile.isPresent());
+		assertEquals("invalid-dependency-groupId", fromFile.get().getArtifactId());
+
+		// Dependencies are resolved by default, as for plugins inside a <profile>
+		MavenProject fromDocument = cache.getSnapshotProject(doc, null);
+		assertNotNull(fromDocument);
+		assertEquals("invalid-dependency-groupId", fromDocument.getArtifactId());
 	}
 
 	@Test
