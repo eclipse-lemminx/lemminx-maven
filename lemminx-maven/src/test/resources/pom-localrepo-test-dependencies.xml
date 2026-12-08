@@ -37,17 +37,6 @@
 	        <version>8.0.0</version>
 	        <scope>provided</scope>
 		</dependency>
- 		<dependency>
-			 <!-- 
-			 	Do not remove '.' (dot)-character in <groupId/> element - 
-			 	this hack allows to make maven to download and save to local repository
-			 	two different versions of the same artifact 
-			 -->
-	        <groupId>jakarta.platform.</groupId>
-	        <artifactId>jakarta.jakartaee-api</artifactId>
-	        <version>10.0.0</version>
-	        <scope>provided</scope>
-		</dependency>
 		<dependency>
 			<groupId>fish.payara.api</groupId>
 			<artifactId>payara-bom</artifactId>
