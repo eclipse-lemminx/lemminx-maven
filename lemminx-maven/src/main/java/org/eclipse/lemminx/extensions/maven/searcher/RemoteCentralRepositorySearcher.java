@@ -81,10 +81,11 @@ public class RemoteCentralRepositorySearcher {
 
 	private final static long DEFAULT_CACHE_EXPIRATION_TIMEOUT = 30L; // Minutes
 	private final static long DEFAULT_CONNECT_TIMEOUT = 5; // Seconds
-	// search.maven.org either answers within a second or (occasionally) never
-	// answers at all, so give up quickly and retry instead of waiting long
-	private final static long DEFAULT_REQUEST_TIMEOUT = 5; // Seconds
-	private final static int MAX_REQUEST_ATTEMPTS = 3;
+	// search.maven.org either answers within a second or never answers at all
+	// (for a large share of requests), so give up quickly and retry instead of
+	// waiting long: 7 attempts take at most 14 s
+	private final static long DEFAULT_REQUEST_TIMEOUT = 2; // Seconds
+	private final static int MAX_REQUEST_ATTEMPTS = 7;
 
 	private final static String HEADER_USERAGENT = "User-Agent";
 	
@@ -483,15 +484,25 @@ public class RemoteCentralRepositorySearcher {
 		return url.toString();
 	}
 
+	/**
+	 * Sends the request, retrying when it times out. Each retry asks for a URL of
+	 * its own: CloudFront, in front of search.maven.org, merges requests for the
+	 * same URL while one is on its way to the origin, so a retry of the same URL
+	 * could wait for the very request that does not get answered.
+	 * search.maven.org ignores the extra parameter.
+	 */
 	private HttpResponse<String> sendWithRetry(HttpRequest request) throws IOException, InterruptedException {
 		for (int attempt = 1;; attempt++) {
+			HttpRequest attemptRequest = attempt == 1 ? request
+					: HttpRequest.newBuilder(request, (name, value) -> true)
+							.uri(URI.create(request.uri() + "&attempt=" + attempt)).build();
 			try {
-				return client.send(request, BodyHandlers.ofString());
+				return client.send(attemptRequest, BodyHandlers.ofString());
 			} catch (HttpTimeoutException e) {
 				if (attempt >= MAX_REQUEST_ATTEMPTS) {
 					throw e;
 				}
-				LOGGER.log(Level.FINE, "Maven Central Repo search timed out, retrying: " + request.uri());
+				LOGGER.log(Level.FINE, "Maven Central Repo search timed out, retrying: " + attemptRequest.uri());
 			}
 		}
 	}
