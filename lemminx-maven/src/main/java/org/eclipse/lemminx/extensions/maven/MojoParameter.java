@@ -18,8 +18,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.maven.plugin.descriptor.Parameter;
@@ -103,14 +105,19 @@ public class MojoParameter {
 	public List<MojoParameter> getFlattenedNestedParameters(){
 		Deque<MojoParameter> parametersToCheck = new ArrayDeque<>();
 		List<MojoParameter> nestedParameters = new ArrayList<>();
+		Set<MojoParameter> visitedParameters = Collections.newSetFromMap(new IdentityHashMap<>());
 		for (MojoParameter node : getNestedParameters()) {
-			parametersToCheck.push(node);
+			if (visitedParameters.add(node)) {
+				parametersToCheck.push(node);
+			}
 		}
 		while (!parametersToCheck.isEmpty()) {
 			MojoParameter parameter = parametersToCheck.pop();
 			if (!parameter.getNestedParameters().isEmpty()) {
 				for (MojoParameter nestedParameter : parameter.getNestedParameters()) {
-					parametersToCheck.push(nestedParameter);
+					if (visitedParameters.add(nestedParameter)) {
+						parametersToCheck.push(nestedParameter);
+					}
 				}
 			} 
 			nestedParameters.add(parameter);
@@ -214,7 +221,8 @@ public class MojoParameter {
 
 	@Override
 	public boolean equals(Object obj) {
-		return obj instanceof MojoParameter otherMojo //
+		return obj == this || //
+				(obj instanceof MojoParameter otherMojo //
 				&& this.isRequired() == otherMojo.isRequired() //
 				&& this.isMap() == otherMojo.isMap() //
 				&& this.isMultiple() == otherMojo.isMultiple() //
@@ -224,7 +232,7 @@ public class MojoParameter {
 				&& Objects.equals(this.getExpression(), otherMojo.getExpression()) //
 				&& Objects.equals(this.getDescription(), otherMojo.getDescription()) //
 				&& Objects.equals(this.getDefaultValue(), otherMojo.getDefaultValue()) //
-				&& Objects.equals(this.getDeprecatedNotice(), otherMojo.getDeprecatedNotice());
+				&& Objects.equals(this.getDeprecatedNotice(), otherMojo.getDeprecatedNotice()));
 	}
 
 }
