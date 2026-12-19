@@ -533,14 +533,10 @@ public class MavenHoverParticipant extends HoverParticipantAdapter {
 
 				cancelChecker.checkCanceled();
 				// Get all deeply nested parameters
-				List<MojoParameter> nestedParameters = parentParameter.getFlattenedNestedParameters();
-				nestedParameters.add(parentParameter);
-				for (MojoParameter parameter : nestedParameters) {
-					cancelChecker.checkCanceled();
-					if (request.getNode().getLocalName().equals(parameter.name)) {
+				MojoParameter nestedParameter = parentParameter.getContainer(DOMUtils.constructContainerPath(request, parentParameterNode));
+				if (nestedParameter != null) {
 						return new Hover(
-								MavenPluginUtils.getMarkupDescription(parameter, parentParameter, supportsMarkdown));
-					}
+								MavenPluginUtils.getMarkupDescription(nestedParameter, parentParameter, supportsMarkdown));
 				}
 			}
 		}

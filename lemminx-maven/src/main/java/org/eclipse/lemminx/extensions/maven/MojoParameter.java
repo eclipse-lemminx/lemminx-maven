@@ -18,6 +18,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -101,28 +102,10 @@ public class MojoParameter {
 	public List<MojoParameter> getNestedParameters() {
 		return nested == null ? Collections.<MojoParameter>emptyList() : Collections.unmodifiableList(nested);
 	}
-	
-	public List<MojoParameter> getFlattenedNestedParameters(){
-		Deque<MojoParameter> parametersToCheck = new ArrayDeque<>();
-		List<MojoParameter> nestedParameters = new ArrayList<>();
-		Set<MojoParameter> visitedParameters = Collections.newSetFromMap(new IdentityHashMap<>());
-		for (MojoParameter node : getNestedParameters()) {
-			if (visitedParameters.add(node)) {
-				parametersToCheck.push(node);
-			}
-		}
-		while (!parametersToCheck.isEmpty()) {
-			MojoParameter parameter = parametersToCheck.pop();
-			if (!parameter.getNestedParameters().isEmpty()) {
-				for (MojoParameter nestedParameter : parameter.getNestedParameters()) {
-					if (visitedParameters.add(nestedParameter)) {
-						parametersToCheck.push(nestedParameter);
-					}
-				}
-			} 
-			nestedParameters.add(parameter);
-		}
-		return nestedParameters;
+
+	public List<MojoParameter> getNestedParameters(String[] path) {
+		MojoParameter parameter = getContainer(path);
+		return parameter == null ? Collections.<MojoParameter>emptyList() : Collections.unmodifiableList(parameter.getNestedParameters());
 	}
 
 	public boolean isRequired() {
