@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2023 Red Hat Inc. and others.
+ * Copyright (c) 2023, 2026 Red Hat Inc. and others.
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
@@ -8,17 +8,18 @@
  *******************************************************************************/
 package org.eclipse.lemminx.extensions.maven.participants.hover;
 
+import static java.util.Optional.ofNullable;
 import static org.eclipse.lemminx.XMLAssert.assertHover;
 import static org.eclipse.lemminx.XMLAssert.r;
 import static org.eclipse.lemminx.extensions.maven.utils.MavenLemminxTestsUtils.createDOMDocument;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
@@ -70,13 +71,30 @@ public class WorkspaceProjectsHoverTest {
 	private static String NL = MarkdownUtils.getLineBreak(true);
 	
 	@BeforeEach
-	public void setUp() throws IOException {
+	public void setUp() throws IOException, URISyntaxException, AssertionError {
 		languageService = new MavenLanguageService();
-		
+
 		localRepoDirectory = System.getProperty("maven.repo.local") != null ?
 				new File(System.getProperty("maven.repo.local")).getAbsoluteFile() :
 				new File("target/testlocalrepo").getAbsoluteFile();
 		assertTrue(localRepoDirectory.exists() && localRepoDirectory.isDirectory(), "Local Repo doesn't exist or not a directory: " + localRepoDirectory.getAbsolutePath());
+
+		URI folderUri = ofNullable(getClass().getResource(WORKSPACE_PATH))
+			.orElseGet(() -> fail("Workspace path %s not found under %s".formatted(WORKSPACE_PATH, getClass().getResource("/"))))
+			.toURI();
+		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
+
+		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream()
+			.filter(MavenWorkspaceService.class::isInstance)
+			.findAny()
+			.orElseGet(() -> fail("We need the WORKSPACE projects to be placed to MavenProjectCache"));
+
+		// Add folders to MavenProjectCache
+		workspaceService.didChangeWorkspaceFolders(
+			new DidChangeWorkspaceFoldersParams(
+				new WorkspaceFoldersChangeEvent(
+					List.of(wsFolder),
+					List.of())));
 	}
 
 	@AfterEach
@@ -94,28 +112,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show parent artifact 'root'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsToParentDocument()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + TOOLS_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
 		assertNotNull(parent, "Parent element not found!");
@@ -137,27 +139,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show parent artifact 'tools.retry.springframework.impl'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsRetrySpringframeworkImplDummyToParentDocument()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
+			throws IOException, URISyntaxException, BadLocationException {
 
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + TOOLS_RETRY_SPRINGFRAMEWORK_IMPL_DUMMY_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
@@ -180,28 +167,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show parent artifact 'tools.internal'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsSpringframeworkToParentDocument()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + TOOLS_SPRINGFRAMEWORK_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
 		assertNotNull(parent, "Parent element not found!");
@@ -223,28 +194,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show parent artifact 'tools'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsBomToParentDocument()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-	
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-	
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + TOOLS_BOM_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
 		assertNotNull(parent, "Parent element not found!");
@@ -266,28 +221,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show parent artifact 'root'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromProjectToParentDocument()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-	
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-	
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + PROJECT_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
 		assertNotNull(parent, "Parent element not found!");
@@ -313,28 +252,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show dependency artifact 'org.springframework.boot:spring-boot-dependencies:2.4.2'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsRetrySpringFrameworkToSpringBootDependencieskDependency()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-	
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-	
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + TOOLS_RETRY_SPRINGFRAMEWORK_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
 		assertNotNull(parent, "Parent element not found!");
@@ -379,28 +302,12 @@ public class WorkspaceProjectsHoverTest {
 	 * The resulting hover should show dependency artifact 'tools.retry.springframework.interface'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsRetrySpringFrameworkTooolsRetrySpringFrameworkInterfaceDependency()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-	
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-	
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH + TOOLS_RETRY_SPRINGFRAMEWORK_PATH, languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
 		assertNotNull(parent, "Parent element not found!");
@@ -444,28 +351,12 @@ public class WorkspaceProjectsHoverTest {
 	 * 'org.springframework:spring-framework-bom:5.3.3'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsRetrySpringFrameworImlDummyToSpringContextDependency()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-	
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-	
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH 
 				+ "/tools/modules/retry-springframework-impl-dummy/pom.xml", languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
@@ -496,12 +387,11 @@ public class WorkspaceProjectsHoverTest {
 		ContentModelSettings settings = new ContentModelSettings();
 		settings.setUseCache(false);
 		
-		assertNotNull(localRepoDirectory, "Local Repository directory cannot be null!");
 		String expectedHoverText = "**Spring Framework (Bill of Materials)**" + NL //
 				+ "Spring Framework (Bill of Materials)" + NL //
 				+ "**The managed version is 5.3.3.** " //
 				+ "**The artifact is managed in [org.springframework:spring-framework-bom:5.3.3](" //
-				+ localRepoDirectory.toURI().toString()  //
+				+ localRepoDirectory.toURI()  //
 				+ "org/springframework/spring-framework-bom/5.3.3/spring-framework-bom-5.3.3.pom#L63,22-L63,22)**" + NL //
 				+ "**The managed scope is: \"compile\"**";
 		Range expectedHoverRange = r(34, 15, 34, 29);
@@ -517,28 +407,12 @@ public class WorkspaceProjectsHoverTest {
 	 * 'org.springframework:spring-framework-bom:5.3.3'
 	 * 
 	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
 	 * @throws URISyntaxException
 	 * @throws BadLocationException
 	 */
 	@Test
 	public void testHoverFromToolsRetrySpringFrameworImlDummyToToolsRetrySpringframeworkInterfaceDependency()
-			throws IOException, InterruptedException, ExecutionException, URISyntaxException, BadLocationException {
-		// We need the WORKSPACE projects to be placed to MavenProjectCache
-		IWorkspaceServiceParticipant workspaceService = languageService.getWorkspaceServiceParticipants().stream().filter(MavenWorkspaceService.class::isInstance).findAny().get();
-		assertNotNull(workspaceService);
-		
-		URI folderUri = getClass().getResource(WORKSPACE_PATH).toURI();
-		WorkspaceFolder wsFolder = new WorkspaceFolder(folderUri.toString(), new File(folderUri.getPath()).getName());
-	
-		// Add folders to MavenProjectCache
-		workspaceService.didChangeWorkspaceFolders(
-				new DidChangeWorkspaceFoldersParams(
-						new WorkspaceFoldersChangeEvent (
-								Arrays.asList(new WorkspaceFolder[] {wsFolder}), 
-								Arrays.asList(new WorkspaceFolder[0]))));
-	
+			throws IOException, URISyntaxException, BadLocationException {
 		DOMDocument document = createDOMDocument(WORKSPACE_PATH 
 				+ "/tools/modules/retry-springframework-impl-dummy/pom.xml", languageService);
 		DOMElement parent = DOMUtils.findChildElement(document.getDocumentElement(), DOMConstants.PARENT_ELT).orElse(null);
@@ -569,11 +443,10 @@ public class WorkspaceProjectsHoverTest {
 		ContentModelSettings settings = new ContentModelSettings();
 		settings.setUseCache(false);
 		
-		assertNotNull(wsFolder, "WORKSPACE directory cannot be null!");
 		String expectedHoverText = "" + NL //
 				+ "**The managed version is 0.0.1-SNAPSHOT.** " //
 				+ "**The artifact is managed in [mygroup:tools.retry.springframework:0.0.1-SNAPSHOT](" // 
-				+ new File(getClass().getResource(WORKSPACE_PATH).getFile()).toURI().toString()  //
+				+ new File(getClass().getResource(WORKSPACE_PATH).getFile()).toURI()  //
 				+ "tools/modules/retry-springframework/pom.xml#L35,18-L35,18)**" + NL //
 				+ "**The managed scope is: \"compile\"**";
 		Range expectedHoverRange = r(20, 15, 20, 52);
