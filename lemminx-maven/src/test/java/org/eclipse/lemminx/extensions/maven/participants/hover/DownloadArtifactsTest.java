@@ -100,7 +100,7 @@ public class DownloadArtifactsTest {
 	}
 
 	@Test
-	@Timeout(value = 60, unit = TimeUnit.SECONDS)
+	@Timeout(60)
 	public void testDownloadArtifactOnHover()
 			throws IOException, InterruptedException, URISyntaxException {
 		File artifactDirectory = new File(mavenRepo, "org/glassfish/jersey/project/2.19");
@@ -119,7 +119,7 @@ public class DownloadArtifactsTest {
 	}
 
 	@Test
-	@Timeout(15000)
+	@Timeout(15)
 	public void testDownloadNonCentralArtifactOnHover()
 			throws IOException, URISyntaxException {
 		File artifactDirectory = new File(mavenRepo, "com/github/goxr3plus/java-stream-player/9.0.4");

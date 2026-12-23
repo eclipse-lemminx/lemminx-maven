@@ -75,7 +75,7 @@ class RemoteCentralRepoAssistanceTest {
 	}
 
 	@Test
-	@Timeout(value = 15000, unit = TimeUnit.MILLISECONDS)
+	@Timeout(15)
 	void testRemoteCentralGroupIdCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		loopUntilCompletionItemFound(createDOMDocument("/pom-remote-central-groupId-complete.xml"), //
@@ -84,7 +84,7 @@ class RemoteCentralRepoAssistanceTest {
 	}
 
 	@Test
-	@Timeout(value = 15000, unit = TimeUnit.MILLISECONDS)
+	@Timeout(15)
 	void testRemoteCentralArtifactIdCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		loopUntilCompletionItemFound(createDOMDocument("/pom-remote-central-artifactId-complete.xml"), //
@@ -93,7 +93,7 @@ class RemoteCentralRepoAssistanceTest {
 	}
 
 	@Test
-	@Timeout(value = 15000, unit = TimeUnit.MILLISECONDS)
+	@Timeout(15)
 	void testRemoteCentralVersionCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		loopUntilCompletionItemFound(createDOMDocument("/pom-remote-central-version-complete.xml"), //
@@ -102,7 +102,7 @@ class RemoteCentralRepoAssistanceTest {
 	}
 
 	@Test
-	@Timeout(value = 15000, unit = TimeUnit.MILLISECONDS)
+	@Timeout(15)
 	void testRemoteCentralPluginGroupIdCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		loopUntilCompletionItemFound(createDOMDocument("/pom-remote-central-plugin-groupId-complete.xml"), //
@@ -111,7 +111,7 @@ class RemoteCentralRepoAssistanceTest {
 	}
 
 	@Test
-	@Timeout(value = 15000, unit = TimeUnit.MILLISECONDS)
+	@Timeout(15)
 	void testRemoteCentralPluginArtifactIdCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		loopUntilCompletionItemFound(createDOMDocument("/pom-remote-central-plugin-artifactId-complete.xml"), //
@@ -120,7 +120,7 @@ class RemoteCentralRepoAssistanceTest {
 	}
 
 	@Test
-	@Timeout(value = 15000, unit = TimeUnit.MILLISECONDS)
+	@Timeout(15)
 	void testRemoteCentralPluginVersionCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		loopUntilCompletionItemFound(createDOMDocument("/pom-remote-central-plugin-version-complete.xml"), //

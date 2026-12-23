@@ -52,7 +52,7 @@ class ManagedVersionHoverTest {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	void testManagedVersionHoverInDependencyChild() throws IOException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-dependencyManagement-child.xml", languageService);
 		Hover hover = languageService.doHover(document, new Position(15, 25), createSharedSettings());
@@ -68,7 +68,7 @@ class ManagedVersionHoverTest {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	void testManagedVersionHoverInDependencyParent() throws IOException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-dependencyManagement-parent.xml", languageService);
 		Hover hover = languageService.doHover(document, new Position(13, 29), createSharedSettings());
@@ -81,7 +81,7 @@ class ManagedVersionHoverTest {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	void testManagedVersionHoverInPluginChild() throws IOException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-pluginManagement-child.xml", languageService);
 		Hover hover = languageService.doHover(document, new Position(18, 33), createSharedSettings());
@@ -97,7 +97,7 @@ class ManagedVersionHoverTest {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	void testManagedVersionHoverInPluginParent() throws IOException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-pluginManagement-parent.xml", languageService);
 		Hover hover = languageService.doHover(document, new Position(14, 33), createSharedSettings());
@@ -110,7 +110,7 @@ class ManagedVersionHoverTest {
 	}
 	
     @Test
-    @Timeout(90000)
+    @Timeout(90)
     void testManagedVersionHoverInDependencyGrandchild() throws IOException, URISyntaxException {
         DOMDocument document = createDOMDocument("/hierarchy2/child/grandchild/pom.xml", languageService);
         Hover hover = languageService.doHover(document, new Position(11, 28), createSharedSettings());
@@ -126,7 +126,7 @@ class ManagedVersionHoverTest {
     }
 	
     @Test
-    @Timeout(90000)
+    @Timeout(90)
     void testManagedVersionHoverForBomProvidedDependency() throws IOException, URISyntaxException {
         DOMDocument document = createDOMDocument("/eclipse-bom-tester/pom.xml", languageService);
         Position position = new Position(26, 30);
@@ -156,7 +156,7 @@ class ManagedVersionHoverTest {
     }
 
     @Test
-    @Timeout(90000)
+    @Timeout(90)
     void testManagedVersionHoverForBomProvidedDependencyWithProperty() throws IOException, URISyntaxException {
         DOMDocument document = createDOMDocument("/eclipse-bom-tester/pom.xml", languageService);
         Position position = new Position(32, 30);
