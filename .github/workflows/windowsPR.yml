@@ -18,3 +18,15 @@ jobs:
         distribution: 'temurin'        
     - name: Build with Maven
       run: ./mvnw.cmd -B verify --file lemminx-maven/pom.xml -fae
+    # Tests of the Maven Central search fail when search.maven.org does not
+    # answer: show, from this runner, whether the connection or the TLS
+    # handshake fails or the server does not answer on an open connection
+    - name: Probe search.maven.org
+      if: failure()
+      shell: bash
+      run: |
+        url='https://search.maven.org/solrsearch/select?rows=5&wt=json&q=g%3Aorg.fujion*'
+        for i in $(seq 1 10); do
+          result=$(curl -s -o /dev/null -D - -m 5 -w 'code=%{http_code} ip=%{remote_ip} connect=%{time_connect}s tls=%{time_appconnect}s first-byte=%{time_starttransfer}s total=%{time_total}s\n' "$url" || true)
+          echo "$i: $(echo "$result" | tr -d '\r' | grep -iE '^(code=|x-cache|x-amz-cf-pop)' | paste -sd' ')"
+        done

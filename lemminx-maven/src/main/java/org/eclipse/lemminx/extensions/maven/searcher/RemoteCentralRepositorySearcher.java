@@ -29,6 +29,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpClient.Builder;
 import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpClient.Version;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
@@ -48,8 +49,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
@@ -484,19 +487,58 @@ public class RemoteCentralRepositorySearcher {
 	}
 
 	private HttpResponse<String> sendWithRetry(HttpRequest request) throws IOException, InterruptedException {
+		// What happened to each attempt, so that a failure tells whether the
+		// connection could not be made or the server did not answer on it
+		List<String> timedOut = new ArrayList<>();
 		for (int attempt = 1;; attempt++) {
+			long start = System.nanoTime();
 			try {
-				return client.send(request, BodyHandlers.ofString());
-			} catch (HttpTimeoutException e) {
-				if (attempt >= MAX_REQUEST_ATTEMPTS) {
-					throw e;
+				HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
+				if (!timedOut.isEmpty()) {
+					LOGGER.log(Level.FINE, "Maven Central Repo search answered attempt " + attempt + " in "
+							+ elapsedMillis(start) + " ms after " + String.join(", ", timedOut) + ": " + request.uri());
 				}
-				LOGGER.log(Level.FINE, "Maven Central Repo search timed out, retrying: " + request.uri());
+				return response;
+			} catch (HttpTimeoutException e) {
+				timedOut.add("attempt " + attempt + " "
+						+ (e instanceof HttpConnectTimeoutException ? "could not connect" : "got no response")
+						+ " in " + elapsedMillis(start) + " ms");
+				if (attempt >= MAX_REQUEST_ATTEMPTS) {
+					throw new HttpTimeoutException(String.join(", ", timedOut));
+				}
+				LOGGER.log(Level.FINE, "Maven Central Repo search " + timedOut.get(timedOut.size() - 1)
+						+ ", retrying: " + request.uri());
 			}
 		}
 	}
 
+	private static long elapsedMillis(long startNanos) {
+		return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
+	}
+
+	/**
+	 * Returns the response headers that tell who answered and whether to wait
+	 * before asking again, e.g. a CDN's cache status or Retry-After.
+	 */
+	private static String describeHeaders(HttpResponse<?> response) {
+		return response.headers().map().entrySet().stream()
+				.filter(header -> header.getKey().equalsIgnoreCase("server")
+						|| header.getKey().equalsIgnoreCase("retry-after")
+						|| header.getKey().toLowerCase().startsWith("x-cache")
+						|| header.getKey().toLowerCase().startsWith("x-amz-cf-"))
+				.map(header -> header.getKey() + ": " + String.join(",", header.getValue()))
+				.collect(Collectors.joining("; ", "[", "]"));
+	}
+
 	private JsonObject getResponseBody(String url, Dependency artifactToSearch) throws Exception {
+		long start = System.nanoTime();
+		// Tells which request failed and how long it took, so that a failed test or
+		// a user's log shows whether search.maven.org did not answer or answered
+		// something unexpected
+		Supplier<String> failure = () -> "Maven Central Repo search failed for "
+				+ String.join(":", artifactToSearch.getGroupId(), artifactToSearch.getArtifactId(),
+						artifactToSearch.getVersion())
+				+ " after " + elapsedMillis(start) + " ms (" + url + "): ";
 		try {
 			HttpRequest request = HttpRequest.newBuilder()
 					.uri(URI.create(url))
@@ -514,21 +556,24 @@ public class RemoteCentralRepositorySearcher {
 						return responseObject;
 					}
 				}
+				LOGGER.log(Level.SEVERE, failure.get() + "unexpected response " + describeHeaders(response) + ": "
+						+ abbreviate(response.body()));
 			} else {
-				LOGGER.log(Level.SEVERE,
-						"Maven Central Repo search failed for " //
-								+ String.join(":", artifactToSearch.getGroupId(),
-										artifactToSearch.getArtifactId(), artifactToSearch.getVersion())
-								+ ": Status code received: " + response.statusCode());
+				LOGGER.log(Level.SEVERE, failure.get() + "status code " + response.statusCode() + " "
+						+ describeHeaders(response) + ": " + abbreviate(response.body()));
 			}
 		} catch (Exception e) {
-			LOGGER.log(Level.SEVERE,
-					"Maven Central Repo search failed for " // 
-						+ String.join(":", artifactToSearch.getGroupId(),
-							artifactToSearch.getArtifactId(), artifactToSearch.getVersion())
-						+ ": " + e.getMessage());
+			LOGGER.log(Level.SEVERE, failure.get() + "[" + e.getClass().getSimpleName() + "] " + e.getMessage());
 		}
 		return null;
+	}
+
+	private static String abbreviate(String body) {
+		if (body == null) {
+			return "<no body>";
+		}
+		String oneLine = body.replaceAll("\\s+", " ").trim();
+		return oneLine.length() > 200 ? oneLine.substring(0, 200) + "..." : oneLine;
 	}
 
 	/**
