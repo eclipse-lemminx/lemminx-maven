@@ -84,7 +84,7 @@ public class SimpleModelTest {
 	}
 
 	@Test
-	@Timeout(10000)
+	@Timeout(10)
 	public void testScopeCompletion() throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-with-module-error.xml", languageService);
 		languageService.didOpen(document);
@@ -95,7 +95,7 @@ public class SimpleModelTest {
 	}
 
 	@Test
-	@Timeout(10000)
+	@Timeout(10)
 	public void testPropertyCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-with-properties.xml", languageService);
@@ -108,7 +108,7 @@ public class SimpleModelTest {
 	}
 
 	@Test
-	@Timeout(10000)
+	@Timeout(10)
 	public void testParentPropertyCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-with-properties-in-parent.xml", languageService);
@@ -119,7 +119,7 @@ public class SimpleModelTest {
 	}
 
 	@Test
-	@Timeout(15000)
+	@Timeout(15)
 	public void testLocalParentGAVCompletion()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException, TimeoutException {
 		// * if relativePath is set and resolve to a pom or a folder containing a pom, GAV must be available for completion
@@ -205,7 +205,7 @@ public class SimpleModelTest {
 	}
 
 	@Test
-	@Timeout(15000)
+	@Timeout(15)
 	public void testCompleteScope() throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-scope.xml", languageService);
 		languageService.didOpen(document);
@@ -217,7 +217,7 @@ public class SimpleModelTest {
 	}
 
 	@Test
-	@Timeout(15000)
+	@Timeout(15)
 	public void testCompletePhase() throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-phase.xml", languageService);
 		languageService.didOpen(document);

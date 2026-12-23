@@ -242,7 +242,7 @@ public class LocalPluginTest {
 	// Diagnostic related tests
 
 	@Test
-	@Timeout(30000)
+	@Timeout(30)
 	public void testPluginConfigurationDiagnostics() throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		DOMDocument document = createDOMDocument("/pom-plugin-configuration-diagnostic.xml", languageService);
 		assertTrue(languageService.doDiagnostics(document, new XMLValidationSettings(), Map.of(), () -> {

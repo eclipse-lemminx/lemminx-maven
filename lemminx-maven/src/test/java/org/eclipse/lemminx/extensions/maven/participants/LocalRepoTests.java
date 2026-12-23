@@ -53,7 +53,7 @@ public class LocalRepoTests {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	public void testCompleteDependency()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		assertTrue(languageService.doComplete(createDOMDocument("/pom-with-dependency.xml", languageService), new Position(11, 7), new SharedSettings())
@@ -61,7 +61,7 @@ public class LocalRepoTests {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	public void testCompleteLocalGroupdId()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		assertTrue(languageService.doComplete(createDOMDocument("/pom-local-groupId-complete.xml", languageService), new Position(11, 12), new SharedSettings())
@@ -69,7 +69,7 @@ public class LocalRepoTests {
 	}
 
 	@Test
-	@Timeout(90000)
+	@Timeout(90)
 	public void testDoNotCompleteNonExistingArtifact()
 			throws IOException, InterruptedException, ExecutionException, URISyntaxException {
 		assertTrue(languageService.doComplete(createDOMDocument("/pom-non-existing-dep.xml", languageService), new Position(10, 27), new SharedSettings())
