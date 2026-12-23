@@ -47,6 +47,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -236,8 +237,8 @@ public class MavenCompletionParticipant extends CompletionParticipantAdapter {
 	
 					// Get all deeply nested parameters
 					cancelChecker.checkCanceled();
-					List<MojoParameter> nestedParameters = parentParameter.getFlattenedNestedParameters();
-					nestedParameters.add(parentParameter);
+					List<MojoParameter> nestedParameters = parentParameter.getNestedParameters(
+						DOMUtils.constructContainerPath(request, parentParameterNode));
 					cancelChecker.checkCanceled();
 					var result = nestedParameters.stream()
 							.map(param -> toTag(param.name,
