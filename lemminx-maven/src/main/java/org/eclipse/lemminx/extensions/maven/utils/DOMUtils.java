@@ -22,9 +22,12 @@ import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.dom.DOMText;
 import org.eclipse.lemminx.services.extensions.IPositionRequest;
 import org.eclipse.lemminx.services.extensions.codeaction.ICodeActionRequest;
+import org.eclipse.lemminx.services.extensions.completion.ICompletionRequest;
 import org.w3c.dom.Text;
 
 public class DOMUtils {
+
+	private static final String[] EMPTY_PATH = new String[0];
 
 	public static DOMNode findClosestParentNode(final DOMNode node, final String localName) {
 		if (localName == null || node == null) {
@@ -135,7 +138,7 @@ public class DOMUtils {
 			return null;
 		}
 		
-		DOMNode parentNode = request.getNode().getParentNode();
+		DOMNode parentNode = request.getParentElement();
 		if (parentNode == null) {
 			return null;
 		}
@@ -149,5 +152,17 @@ public class DOMUtils {
 			parentNode = parentNode.getParentNode();
 		}
 		return null;
+	}
+
+	public static String[] constructContainerPath(IPositionRequest request, DOMNode parentParameterNode) {
+		ArrayDeque<String> path = new ArrayDeque<>();
+		DOMNode current = request.getParentElement();
+		while (current != null && current != parentParameterNode) {
+			if (current instanceof DOMElement element && element.getLocalName() != null) {
+				path.addFirst(element.getLocalName());
+			}
+			current = current.getParentNode();
+		}
+		return path.isEmpty() ? EMPTY_PATH : path.toArray(String[]::new);
 	}
 }
